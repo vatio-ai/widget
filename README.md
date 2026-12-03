@@ -47,6 +47,8 @@ const widget = mountVatioWidget({
 
 // When someone signs in or out:
 widget.identify(jwt); // or null
+// To open the panel, or open it onto a conversation by id (a notification's):
+widget.open({ conversationId: 812 });
 // When the page that showed it goes away:
 widget.unmount();
 ```

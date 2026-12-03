@@ -204,6 +204,16 @@ export function useVatioChat(args: UseVatioChatArgs) {
         widget: true
       })
       .then((session) => {
+        // Detached while it was starting -- another conversation was opened,
+        // or the visitor signed in as someone else: not the one on screen.
+        if (startingRef.current !== promise) {
+          try {
+            session.close();
+          } catch {
+            /* already gone */
+          }
+          return;
+        }
         chatRef.current = session;
         startingRef.current = null;
         setStarting(false);
@@ -263,6 +273,7 @@ export function useVatioChat(args: UseVatioChatArgs) {
         });
       })
       .catch((error) => {
+        if (startingRef.current !== promise) return;
         startingRef.current = null;
         setStarting(false);
         setStatus(error && error.message ? error.message : copy.cannotStart, false);
@@ -352,6 +363,42 @@ export function useVatioChat(args: UseVatioChatArgs) {
     void start(entry);
   }, [detach, start]);
 
+  // The same from nothing but an id: open() from the host page, with the
+  // conversation a notification named. The server hands it over only if it
+  // is this visitor's; when it is not, they land on their list rather than
+  // on an error. The latest call wins.
+  const openSeq = useRef(0);
+  const openConversationById = useCallback((conversationId: string | number) => {
+    if (chatRef.current && String(chatRef.current.chatId) === String(conversationId)) {
+      setBrowsing(false);
+      return;
+    }
+    const seq = ++openSeq.current;
+    detach();
+    setBrowsing(false);
+    setStatus(copy.connecting, true);
+
+    const key = { ...sessionKeyRef.current, token };
+    const lookup: Promise<ConversationEntry | null> = typeof vatio.conversation === "function"
+      ? vatio.conversation({ ...key, conversationId })
+      : typeof vatio.conversations === "function"
+        ? vatio.conversations(key).then((list) => list.find((entry) => String(entry.chatId) === String(conversationId)) ?? null)
+        : Promise.resolve(null);
+
+    lookup
+      .catch(() => null)
+      .then((entry) => {
+        if (seq !== openSeq.current || chatRef.current || startingRef.current) return;
+        if (entry) {
+          void start(entry);
+          return;
+        }
+        setStatus("", false);
+        setBrowsing(true);
+        void refreshThreads();
+      });
+  }, [vatio, token, detach, start, refreshThreads, setStatus, copy]);
+
   // Signing in mid-conversation does not throw the conversation away. This
   // detaches and starts again, but `start()` reloads history from the server
   // and the SDK carries the anonymous chat over to the identity it just
@@ -417,6 +464,7 @@ export function useVatioChat(args: UseVatioChatArgs) {
     retry,
     restart,
     openConversation,
+    openConversationById,
     refreshThreads,
     identify,
     resumable: () => vatio.resumable(sessionKeyRef.current),

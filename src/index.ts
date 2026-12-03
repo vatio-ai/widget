@@ -42,6 +42,12 @@ export interface VatioWidgetOptions {
 export interface VatioWidget {
   /** Who is signed in now: a JWT, or null to sign out. The conversation carries over. */
   identify(visitorToken: string | null): void;
+  /**
+   * Opens the panel. With `conversationId` (the `chat_id` a notification
+   * carried), onto that conversation, if it is this visitor's; otherwise onto
+   * their list. Called before the widget is on the page, it opens once it is.
+   */
+  open(options?: { conversationId?: string | number | null }): void;
   /** Closes the connection and removes the widget from the page. */
   unmount(): void;
 }
@@ -79,5 +85,5 @@ export function mountVatioWidget(options: VatioWidgetOptions): VatioWidget {
     eager: Boolean(options.eager)
   });
 
-  return { identify: widget.identify, unmount: widget.unmount };
+  return { identify: widget.identify, open: widget.open, unmount: widget.unmount };
 }

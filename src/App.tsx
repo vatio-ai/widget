@@ -32,7 +32,13 @@ export interface AppProps {
   vatio: VatioSdk;
   config: AppConfig;
   remote: RemoteConfig;
-  onReady?: (api: { identify: (token: string | null | undefined) => void }) => void;
+  onReady?: (api: WidgetApi) => void;
+}
+
+// What the host page can ask of a rendered widget (start.ts).
+export interface WidgetApi {
+  identify: (token: string | null | undefined) => void;
+  open: (options?: { conversationId?: string | number | null }) => void;
 }
 
 // Ported from mount(Vatio, remote) in public/vatio-widget.js. Rendered
@@ -71,11 +77,26 @@ export function App({ vatio, config, remote, onReady }: AppProps) {
   // conversation on screen always has somewhere to go back to.
   const backOn = true;
 
+  // The host page opening the panel itself: onto a conversation it names
+  // (a notification's), or as the bubble would.
+  function openFromPage(options?: { conversationId?: string | number | null }) {
+    const id = options?.conversationId;
+    setOpen(true);
+    if (id != null && id !== "") {
+      chat.openConversationById(id);
+      requestFocus();
+    } else if (chat.connected || chat.starting) requestFocus();
+    else showThreads();
+  }
+  // Always the latest render's, since onReady hands it out once.
+  const openRef = useRef(openFromPage);
+  openRef.current = openFromPage;
+
   const readyRef = useRef(false);
   useEffect(() => {
     if (readyRef.current) return;
     readyRef.current = true;
-    onReady?.({ identify: chat.identify });
+    onReady?.({ identify: chat.identify, open: (options) => openRef.current(options) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

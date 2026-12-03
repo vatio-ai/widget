@@ -1,6 +1,6 @@
 import { Vatio } from "@vatio-ai/sdk";
 
-import type { AppConfig } from "./App";
+import type { AppConfig, WidgetApi } from "./App";
 import { copyFor } from "./lib/copy";
 import { prefer, replyStyleFrom, schemeFrom, suggestionsFrom, themeWith, type PageTheme } from "./lib/config";
 import { mountShadowWidget } from "./shadowMount";
@@ -40,8 +40,13 @@ export interface StartOptions {
   inline?: { container: () => Element | null; subtitle: string | null; stillWanted: () => boolean };
 }
 
+export interface OpenOptions {
+  conversationId?: string | number | null;
+}
+
 export interface StartedWidget {
   identify(visitorToken: string | null | undefined): void;
+  open(options?: OpenOptions): void;
   unmount(): void;
 }
 
@@ -50,6 +55,10 @@ export function start(options: StartOptions): StartedWidget {
   // Until <App> is rendered, identify() only records who is signed in;
   // initialVisitorToken is read from `visitorToken` when it does render.
   let liveIdentify: ((token: string | null) => void) | null = null;
+  // The same for open(): asked before the widget is on the page (it waits
+  // for the page to go idle, then for /config), it happens once it is.
+  let liveOpen: WidgetApi["open"] | null = null;
+  let pendingOpen: OpenOptions | null = null;
   let mounted: { unmount(): void } | null = null;
   let stopped = false;
 
@@ -119,6 +128,12 @@ export function start(options: StartOptions): StartedWidget {
         remote,
         onReady: (api) => {
           liveIdentify = api.identify;
+          liveOpen = api.open;
+          if (pendingOpen) {
+            const options = pendingOpen;
+            pendingOpen = null;
+            api.open(options);
+          }
         }
       }
     });
@@ -131,6 +146,13 @@ export function start(options: StartOptions): StartedWidget {
       visitorToken = next;
       liveIdentify?.(next);
     },
+    // Opens the panel, onto the conversation with that id when given one. Pass
+    // the visitor's token first (identify) when it is a signed-in visitor's.
+    open(options) {
+      const request = { conversationId: options?.conversationId ?? null };
+      if (liveOpen) liveOpen(request);
+      else if (!stopped) pendingOpen = request;
+    },
     // Closes the connection and removes the widget, and stops a mount that
     // is still waiting on /config from happening at all.
     unmount() {
@@ -138,6 +160,8 @@ export function start(options: StartOptions): StartedWidget {
       mounted?.unmount();
       mounted = null;
       liveIdentify = null;
+      liveOpen = null;
+      pendingOpen = null;
     }
   };
 }

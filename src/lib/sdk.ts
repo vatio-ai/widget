@@ -131,4 +131,7 @@ export interface VatioSdk {
   resumable(key: SessionKey): boolean;
   reset(key: SessionKey): void;
   conversations?(key: SessionKey & { token: string }): Promise<ConversationEntry[]>;
+  // One of them by id (SDK 3.8.0). Optional: the npm widget runs on whichever
+  // SDK the app installed, and an older one is asked for the list instead.
+  conversation?(key: SessionKey & { token: string; conversationId: string | number }): Promise<ConversationEntry>;
 }

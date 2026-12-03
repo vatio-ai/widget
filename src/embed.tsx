@@ -108,6 +108,7 @@ function boot(script: HTMLScriptElement) {
   // has to come first.
   window.VatioWidget = options;
   options.identify = widget.identify;
+  options.open = widget.open;
   // How the console takes an inline widget away again (Turbo navigation)
   // with its connection closed, not just its element removed.
   if (inline) options.unmount = widget.unmount;

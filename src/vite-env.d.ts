@@ -14,6 +14,9 @@ declare module "*.css?inline" {
 }
 
 interface Window {
-  VatioWidget?: Record<string, unknown> & { identify?: (token: string | null | undefined) => void };
+  VatioWidget?: Record<string, unknown> & {
+    identify?: (token: string | null | undefined) => void;
+    open?: (options?: { conversationId?: string | number | null }) => void;
+  };
   Vatio?: import("./lib/sdk").VatioSdk;
 }
