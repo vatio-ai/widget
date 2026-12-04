@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatAttachment, ChatButton, ChatMessage, ChatSession, ChatStatus, ConversationEntry, ReplyStyle, SessionKey, VatioSdk } from "../lib/sdk";
+import type { ChatAttachment, ChatButton, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, ReplyStyle, SessionKey, VatioSdk } from "../lib/sdk";
 import { kindOf } from "../lib/files";
 import { urlButtons, withoutButtonLinks } from "../lib/buttons";
 import type { FeedbackRating, VisitorFeedback } from "../lib/feedback";
@@ -29,6 +29,9 @@ export interface Turn {
   // Links the agent's answer sends as buttons, drawn under it; `text` no
   // longer has them.
   buttons?: ChatButton[];
+  // A card the visitor confirms with a tap, and their tap while it is out.
+  confirmation?: ChatConfirmation;
+  answering?: "confirm" | "cancel";
 }
 
 function fromServer(attachments: ChatAttachment[] | undefined): TurnAttachment[] | undefined {
@@ -143,7 +146,9 @@ export function useVatioChat(args: UseVatioChatArgs) {
     const buttons = urlButtons(message.buttons);
     const content = String(message.content == null ? "" : message.content);
     const value = buttons.length ? withoutButtonLinks(content, buttons) : content;
-    const extra = buttons.length ? { buttons } : {};
+    const extra: Partial<Turn> = buttons.length ? { buttons } : {};
+    if (message.id) extra.messageId = message.id;
+    if (message.confirmation) extra.confirmation = message.confirmation;
 
     if (!animate || reducedMotion || value.length < 2) {
       setTurns((prev) => [...prev, { id, role: "assistant", text: value, ...extra }]);
@@ -247,12 +252,14 @@ export function useVatioChat(args: UseVatioChatArgs) {
           setFeedback(next?.dismissed ? null : next);
         });
         // A voice note arrives as "Audio" and its transcript a few seconds
-        // later, for the message with that id.
+        // later, for the message with that id; a card, when it was answered.
         session.on("update", (update) => {
           if (chatRef.current !== session) return;
-          setTurns((prev) => prev.map((t) => (t.messageId === update.id
-            ? { ...t, text: update.content, mediaLabel: update.content_is_media_label }
-            : t)));
+          setTurns((prev) => prev.map((t) => {
+            if (t.messageId !== update.id) return t;
+            if (update.confirmation) return { ...t, confirmation: update.confirmation };
+            return { ...t, text: update.content, mediaLabel: update.content_is_media_label };
+          }));
         });
         void refreshThreads();
 
@@ -443,12 +450,36 @@ export function useVatioChat(args: UseVatioChatArgs) {
     setFeedback(next?.dismissed ? null : next);
   }, []);
 
+  // The visitor's tap on a card. The answer comes back once the business did
+  // it (or not), and the agent's reply about it arrives as a message.
+  const answerConfirmation = useCallback(async (turnId: number, answer: "confirm" | "cancel") => {
+    const session = chatRef.current;
+    const turn = turns.find((t) => t.id === turnId);
+    const card = turn?.confirmation;
+    if (!session || !card || turn?.answering) return;
+
+    const mark = (patch: Partial<Turn>) => setTurns((prev) => prev.map((t) => (t.id === turnId ? { ...t, ...patch } : t)));
+    mark({ answering: answer });
+    try {
+      const next = typeof session.answerConfirmation === "function"
+        ? await session.answerConfirmation(card.id, answer)
+        : await answerDirectly(sessionKeyRef.current, session, card.id, answer);
+      if (chatRef.current !== session) return;
+      mark({ answering: undefined, confirmation: next });
+    } catch (error) {
+      if (chatRef.current !== session) return;
+      mark({ answering: undefined });
+      setStatus(error instanceof Error && error.message ? error.message : copy.failed, false);
+    }
+  }, [turns, setStatus, copy]);
+
   const painting = turns.some((t) => t.streaming);
 
   return {
     turns,
     feedback,
     submitFeedback,
+    answerConfirmation,
     typing,
     status,
     conversations,
@@ -470,4 +501,19 @@ export function useVatioChat(args: UseVatioChatArgs) {
     resumable: () => vatio.resumable(sessionKeyRef.current),
     sessionKey: () => sessionKeyRef.current
   };
+}
+
+// The same request SDK 3.8.0's answerConfirmation() makes, for an SDK before
+// it. A card already answered or lapsed comes back as it is (409).
+async function answerDirectly(key: SessionKey, session: ChatSession, id: string, answer: "confirm" | "cancel"): Promise<ChatConfirmation> {
+  const url = `${key.baseUrl}/api/visitor/v1/${encodeURIComponent(key.workspace)}/chats/${encodeURIComponent(String(session.chatId))}` +
+    `/confirmations/${encodeURIComponent(id)}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.chatToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ answer })
+  });
+  const body: { confirmation?: ChatConfirmation; error_description?: string } = await response.json().catch(() => ({}));
+  if (body.confirmation) return body.confirmation;
+  throw new Error(body.error_description || `HTTP ${response.status}`);
 }

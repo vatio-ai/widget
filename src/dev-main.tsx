@@ -1,6 +1,6 @@
 import type { AppConfig } from "./App";
 import { mountShadowWidget } from "./shadowMount";
-import type { ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, RemoteConfig, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
+import type { ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, RemoteConfig, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
 import { replyStyleFrom } from "./lib/config";
 import { kindOf } from "./lib/files";
 import type { FeedbackRating, VisitorFeedback } from "./lib/feedback";
@@ -78,7 +78,29 @@ class FakeSession implements ChatSession {
     return { message };
   }
 
+  // "book" gets a card to confirm, the way a tool with
+  // `approval: {by: contact}` does; Confirm "does" it a moment later.
+  async answerConfirmation(id: string, answer: "confirm" | "cancel"): Promise<ChatConfirmation> {
+    const carrier = this.log.find((message) => message.confirmation?.id === id);
+    if (!carrier?.confirmation) throw new Error("unknown confirmation");
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const confirmed = answer === "confirm";
+    carrier.confirmation = {
+      ...carrier.confirmation,
+      status: confirmed ? "confirmed" : "cancelled",
+      answered_at: new Date().toISOString(),
+      message: confirmed ? "(dev) Booked for Thursday at 10:00." : null
+    };
+    const followUp = confirmed ? "Done, you're booked for Thursday at 10:00." : "No problem, I didn't book it.";
+    setTimeout(() => {
+      this.log.push({ id: this.nextMessageId, role: "assistant", content: followUp });
+      this.onMessage?.({ id: this.nextMessageId++, role: "assistant", content: followUp });
+    }, 600);
+    return carrier.confirmation;
+  }
+
   private async reply(text: string) {
+    if (/\bbook\b/i.test(text)) return this.replyWithCard();
     if (this.replyStyle === "paced") return this.replyPaced(text);
     this.onTyping?.(true);
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -93,6 +115,27 @@ class FakeSession implements ChatSession {
       this.moment = { agentName: "Dev Agent", messageId: this.replies, rating: null, submittedAt: null, dismissed: false };
       this.onFeedback?.(this.moment);
     }
+  }
+
+  private async replyWithCard() {
+    this.onTyping?.(true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    this.onTyping?.(false);
+    const message: ChatMessage = {
+      id: this.nextMessageId++,
+      role: "assistant",
+      content: "Check the card below and tap Confirm to book it.",
+      confirmation: {
+        id: `job_dev${this.nextMessageId}`,
+        status: "pending",
+        text: "You're booking a 30-minute visit with Dr. Rojas on Thursday at 10:00.",
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+        answered_at: null,
+        message: null
+      }
+    };
+    this.log.push(message);
+    this.onMessage?.(message);
   }
 
   // What PacedReplyDeliveryJob sends: typing before each bubble, and one

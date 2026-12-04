@@ -31,13 +31,29 @@ export interface ChatMessage {
   // `content` is only a stand-in ("Image", "Audio") for a file-only message.
   content_is_media_label?: boolean;
   buttons?: ChatButton[];
+  // A card the visitor confirms with a tap, under the reply that asked.
+  confirmation?: ChatConfirmation;
 }
 
-// A message that changed after it was sent: a voice note's transcript.
+// What a tool waits on before it is called: the visitor's own tap on
+// Confirm (a tool with `approval: {by: contact}`). `message` is what the
+// business answered once it was done.
+export interface ChatConfirmation {
+  id: string;
+  status: "pending" | "confirming" | "confirmed" | "failed" | "cancelled" | "expired" | string;
+  text: string;
+  expires_at: string | null;
+  answered_at: string | null;
+  message: string | null;
+}
+
+// A message that changed after it was sent: a voice note's transcript, or a
+// card that was answered (SDK 3.8.0 and later pass `confirmation` on).
 export interface MessageUpdate {
   id: number;
   content: string;
   content_is_media_label: boolean;
+  confirmation?: ChatConfirmation;
 }
 
 export interface ConversationEntry {
@@ -65,6 +81,8 @@ export interface ChatSession {
   on(event: "update", handler: (update: MessageUpdate) => void): void;
   rate(rating: FeedbackRating, options?: { comment?: string }): Promise<VisitorFeedback | null>;
   dismissFeedback(): Promise<VisitorFeedback | null>;
+  // SDK 3.8.0 and later; useVatioChat calls the endpoint itself before that.
+  answerConfirmation?(id: string, answer: "confirm" | "cancel"): Promise<ChatConfirmation>;
   history(): Promise<ChatMessage[]>;
   send(text: string, options?: { files?: File[] }): Promise<{ message?: ChatMessage } | void>;
   close(): void;

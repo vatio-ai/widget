@@ -227,6 +227,7 @@ export function App({ vatio, config, remote, onReady }: AppProps) {
             copy={copy}
             onSuggestion={(text) => chat.submit(text)}
             onRetry={(turn) => chat.retry(turn.id, turn.mediaLabel ? "" : turn.text, turn.files)}
+            onConfirm={(turn, answer) => void chat.answerConfirmation(turn.id, answer)}
             onStop={chat.stopPainting}
             onSubmit={(text, files) => chat.submit(text, files)}
             focusSignal={focusSignal}

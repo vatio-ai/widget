@@ -2,11 +2,17 @@ import { useLayoutEffect, useRef } from "react";
 import { renderMarkdown } from "../lib/markdown";
 import { attachCodeCopyButtons } from "../lib/domCopyButton";
 import { CopyButton } from "./CopyButton";
+import { ConfirmationCard } from "./ConfirmationCard";
 import { FileIcon } from "../lib/icons";
 import type { Turn as TurnData, TurnAttachment } from "../hooks/useVatioChat";
 import type { Copy } from "../lib/copy";
 
-export function Turn({ turn, copy, onRetry }: { turn: TurnData; copy: Copy; onRetry: (turn: TurnData) => void }) {
+export function Turn({ turn, copy, onRetry, onConfirm }: {
+  turn: TurnData;
+  copy: Copy;
+  onRetry: (turn: TurnData) => void;
+  onConfirm?: (turn: TurnData, answer: "confirm" | "cancel") => void;
+}) {
   const isUser = turn.role === "user";
   const bodyRef = useRef<HTMLDivElement>(null);
   const html = isUser ? "" : renderMarkdown(turn.text) || "<p></p>";
@@ -38,7 +44,7 @@ export function Turn({ turn, copy, onRetry }: { turn: TurnData; copy: Copy; onRe
 
   return (
     <div className="turn assistant">
-      {turn.text.trim() || turn.streaming || !turn.buttons?.length ? (
+      {turn.text.trim() || turn.streaming || (!turn.buttons?.length && !turn.confirmation) ? (
         <div ref={bodyRef} className={"md" + (turn.streaming ? " streaming" : "")} dangerouslySetInnerHTML={{ __html: html }} />
       ) : null}
       {!turn.streaming && turn.buttons?.length ? (
@@ -49,6 +55,10 @@ export function Turn({ turn, copy, onRetry }: { turn: TurnData; copy: Copy; onRe
             </a>
           ))}
         </div>
+      ) : null}
+      {!turn.streaming && turn.confirmation ? (
+        <ConfirmationCard confirmation={turn.confirmation} answering={turn.answering} copy={copy}
+          onAnswer={(answer) => onConfirm?.(turn, answer)} />
       ) : null}
       {!turn.streaming && turn.text.trim() ? (
         <div className="tools">

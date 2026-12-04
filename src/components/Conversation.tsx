@@ -30,6 +30,7 @@ export function Conversation({
   copy,
   onSuggestion,
   onRetry,
+  onConfirm,
   onStop,
   onSubmit,
   focusSignal
@@ -50,6 +51,7 @@ export function Conversation({
   copy: Copy;
   onSuggestion: (text: string) => void;
   onRetry: (turn: TurnData) => void;
+  onConfirm: (turn: TurnData, answer: "confirm" | "cancel") => void;
   onStop: () => void;
   onSubmit: (text: string, files: File[]) => void;
   focusSignal: number;
@@ -230,7 +232,7 @@ export function Conversation({
           <Intro name={introName} avatarUrl={introAvatarUrl} greeting={greeting} suggestions={suggestions} onSuggestion={onSuggestion} />
         ) : null}
         {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} copy={copy} onRetry={onRetry} />
+          <Turn key={turn.id} turn={turn} copy={copy} onRetry={onRetry} onConfirm={onConfirm} />
         ))}
         {feedback && !typing && !painting && !turns.some((turn) => turn.pending) ?
           <Feedback key={feedback.messageId} feedback={feedback} copy={copy} onSubmit={onFeedback} /> : null}
