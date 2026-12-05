@@ -49,6 +49,7 @@ export interface Copy {
   confirmFailed: string;
   confirmCancelled: string;
   confirmExpired: string;
+  optionGone: string;
 }
 
 export const COPY: Record<"en" | "es" | "pt", Copy> = {
@@ -64,7 +65,8 @@ export const COPY: Record<"en" | "es" | "pt", Copy> = {
     fileTooLarge: "Files can be up to 8 MB", tooManyFiles: "Up to 4 files per message",
     fileUnsupported: "That kind of file can't be sent — try a photo, a PDF, a text file or audio",
     confirm: "Confirm", cancel: "Cancel", confirming: "Confirming…", confirmed: "Done", confirmFailed: "It could not be done",
-    confirmCancelled: "Cancelled", confirmExpired: "This can no longer be confirmed"
+    confirmCancelled: "Cancelled", confirmExpired: "This can no longer be confirmed",
+    optionGone: "That option is no longer available — write what you need"
   },
   es: {
     feedbackQuestion: "¿Cómo te ayudó {name}?", feedbackGood: "Bien", feedbackNeutral: "Más o menos", feedbackBad: "Mal", feedbackComment: "¿Qué podríamos mejorar? (opcional)", feedbackThanks: "Gracias por contarnos", feedbackSkip: "Omitir", feedbackError: "No se pudo guardar. Inténtalo de nuevo.",
@@ -78,7 +80,8 @@ export const COPY: Record<"en" | "es" | "pt", Copy> = {
     fileTooLarge: "Los archivos pueden pesar hasta 8 MB", tooManyFiles: "Hasta 4 archivos por mensaje",
     fileUnsupported: "Ese tipo de archivo no se puede enviar — prueba con una foto, un PDF, un texto o un audio",
     confirm: "Confirmar", cancel: "Cancelar", confirming: "Confirmando…", confirmed: "Listo", confirmFailed: "No se pudo hacer",
-    confirmCancelled: "Cancelado", confirmExpired: "Ya no se puede confirmar"
+    confirmCancelled: "Cancelado", confirmExpired: "Ya no se puede confirmar",
+    optionGone: "Esa opción ya no está disponible — escribe lo que necesitas"
   },
   pt: {
     feedbackQuestion: "Como {name} ajudou você?", feedbackGood: "Bem", feedbackNeutral: "Mais ou menos", feedbackBad: "Mal", feedbackComment: "O que poderíamos melhorar? (opcional)", feedbackThanks: "Obrigado pelo feedback", feedbackSkip: "Pular", feedbackError: "Não foi possível salvar. Tente novamente.",
@@ -92,7 +95,8 @@ export const COPY: Record<"en" | "es" | "pt", Copy> = {
     fileTooLarge: "Os arquivos podem ter até 8 MB", tooManyFiles: "Até 4 arquivos por mensagem",
     fileUnsupported: "Esse tipo de arquivo não pode ser enviado — tente uma foto, um PDF, um texto ou um áudio",
     confirm: "Confirmar", cancel: "Cancelar", confirming: "Confirmando…", confirmed: "Pronto", confirmFailed: "Não foi possível fazer",
-    confirmCancelled: "Cancelado", confirmExpired: "Isso não pode mais ser confirmado"
+    confirmCancelled: "Cancelado", confirmExpired: "Isso não pode mais ser confirmado",
+    optionGone: "Essa opção não está mais disponível — escreva o que você precisa"
   }
 };
 

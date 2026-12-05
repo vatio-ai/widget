@@ -15,12 +15,24 @@ export interface ChatAttachment {
   url: string | null;
 }
 
-// A link the reply sends as a button. It is still in `content` too; absent
-// from a server that does not send buttons.
+// What the reply puts under its text: a link ("url"), or an option a tool
+// returned ("reply"), which a tap sends with its id. Still named in
+// `content` too; absent from a server that does not send buttons.
 export interface ChatButton {
-  type: "url" | string;
+  type: "url" | "reply" | string;
   title: string;
   url?: string;
+  id?: string;
+  description?: string;
+}
+
+// A card the reply shows, side by side with the others: its picture, title,
+// text and one button. Its title is still a line of `content`.
+export interface ChatCard {
+  title: string;
+  text?: string | null;
+  image?: string | null;
+  button?: ChatButton | null;
 }
 
 export interface ChatMessage {
@@ -31,6 +43,9 @@ export interface ChatMessage {
   // `content` is only a stand-in ("Image", "Audio") for a file-only message.
   content_is_media_label?: boolean;
   buttons?: ChatButton[];
+  cards?: ChatCard[];
+  // On the visitor's own message that was a tap: the option's id.
+  button_id?: string | null;
   // A card the visitor confirms with a tap, under the reply that asked.
   confirmation?: ChatConfirmation;
 }
@@ -85,6 +100,8 @@ export interface ChatSession {
   answerConfirmation?(id: string, answer: "confirm" | "cancel"): Promise<ChatConfirmation>;
   history(): Promise<ChatMessage[]>;
   send(text: string, options?: { files?: File[] }): Promise<{ message?: ChatMessage } | void>;
+  // SDK 3.10.0 and later; useVatioChat makes the request itself before that.
+  tap?(button: ChatButton): Promise<{ message?: ChatMessage } | void>;
   close(): void;
 }
 

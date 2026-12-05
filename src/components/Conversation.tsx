@@ -7,6 +7,7 @@ import { CloseIcon, DownIcon, FileIcon, PaperclipIcon, SendIcon, StopIcon } from
 import { ACCEPT, MAX_FILES, kindOf, problemWith } from "../lib/files";
 import type { Turn as TurnData } from "../hooks/useVatioChat";
 import type { Copy } from "../lib/copy";
+import type { ChatButton } from "../lib/sdk";
 
 // #list + #dock (jump / status / composer / credit), ported from mount()'s
 // DOM in public/vatio-widget.js. Kept as one component because the jump
@@ -28,7 +29,7 @@ export function Conversation({
   status,
   painting,
   copy,
-  onSuggestion,
+  onTap,
   onRetry,
   onConfirm,
   onStop,
@@ -49,7 +50,9 @@ export function Conversation({
   status: { text: string; busy: boolean };
   painting: boolean;
   copy: Copy;
-  onSuggestion: (text: string) => void;
+  // A tap on an option under a reply, on a card's, or on a suggestion under
+  // the greeting.
+  onTap: (button: ChatButton) => void;
   onRetry: (turn: TurnData) => void;
   onConfirm: (turn: TurnData, answer: "confirm" | "cancel") => void;
   onStop: () => void;
@@ -224,15 +227,19 @@ export function Conversation({
   }
 
   const showHint = !hintClosed && !files.length && !fileNotice;
+  // Options under a reply the visitor has answered since only show what was
+  // offered.
+  const lastUserTurn = turns.reduce((last, turn, index) => (turn.role === "user" ? index : last), -1);
 
   return (
     <>
       <div id="list" className={paced ? "paced" : undefined} role="log" ref={listRef} onScroll={() => setFollowing(atBottom())} {...dropHandlers}>
         {showIntro ? (
-          <Intro name={introName} avatarUrl={introAvatarUrl} greeting={greeting} suggestions={suggestions} onSuggestion={onSuggestion} />
+          <Intro name={introName} avatarUrl={introAvatarUrl} greeting={greeting} suggestions={suggestions} onTap={onTap} />
         ) : null}
-        {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} copy={copy} onRetry={onRetry} onConfirm={onConfirm} />
+        {turns.map((turn, index) => (
+          <Turn key={turn.id} turn={turn} copy={copy} live={index > lastUserTurn} onRetry={onRetry} onConfirm={onConfirm}
+            onTap={onTap} />
         ))}
         {feedback && !typing && !painting && !turns.some((turn) => turn.pending) ?
           <Feedback key={feedback.messageId} feedback={feedback} copy={copy} onSubmit={onFeedback} /> : null}

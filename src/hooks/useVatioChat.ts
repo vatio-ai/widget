@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChatAttachment, ChatButton, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, ReplyStyle, SessionKey, VatioSdk } from "../lib/sdk";
+import type { ChatAttachment, ChatButton, ChatCard, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, ReplyStyle, SessionKey, VatioSdk } from "../lib/sdk";
 import { kindOf } from "../lib/files";
-import { urlButtons, withoutButtonLinks } from "../lib/buttons";
+import { cardsOf, replyButtons, urlButtons, withoutButtonLinks, withoutTitleLines } from "../lib/buttons";
 import type { FeedbackRating, VisitorFeedback } from "../lib/feedback";
 import type { Copy } from "../lib/copy";
 
@@ -29,6 +29,12 @@ export interface Turn {
   // Links the agent's answer sends as buttons, drawn under it; `text` no
   // longer has them.
   buttons?: ChatButton[];
+  // The options it offers to tap, and the cards it shows: drawn under it,
+  // and `text` no longer has their lines.
+  options?: ChatButton[];
+  cards?: ChatCard[];
+  // On the visitor's own turn that was a tap: the option's id.
+  buttonId?: string;
   // A card the visitor confirms with a tap, and their tap while it is out.
   confirmation?: ChatConfirmation;
   answering?: "confirm" | "cancel";
@@ -144,9 +150,14 @@ export function useVatioChat(args: UseVatioChatArgs) {
     const id = nextId++;
     const reducedMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const buttons = urlButtons(message.buttons);
+    const options = replyButtons(message.buttons);
+    const cards = cardsOf(message.cards);
     const content = String(message.content == null ? "" : message.content);
-    const value = buttons.length ? withoutButtonLinks(content, buttons) : content;
+    const linked = buttons.length ? withoutButtonLinks(content, buttons) : content;
+    const value = withoutTitleLines(linked, [...options, ...cards].map((entry) => entry.title));
     const extra: Partial<Turn> = buttons.length ? { buttons } : {};
+    if (options.length) extra.options = options;
+    if (cards.length) extra.cards = cards;
     if (message.id) extra.messageId = message.id;
     if (message.confirmation) extra.confirmation = message.confirmation;
 
@@ -273,7 +284,8 @@ export function useVatioChat(args: UseVatioChatArgs) {
               addUser(message.content, {
                 messageId: message.id,
                 attachments: fromServer(message.attachments),
-                mediaLabel: message.content_is_media_label
+                mediaLabel: message.content_is_media_label,
+                buttonId: message.button_id || undefined
               });
             } else addAssistant(message, false);
           });
@@ -347,11 +359,48 @@ export function useVatioChat(args: UseVatioChatArgs) {
       });
   }, [addUser, start, onChatEvent, workspace, refreshThreads, setStatus, copy]);
 
+  // A tap on an option under a reply, or on a card's: the visitor says its
+  // title, and the agent gets its id. One with no id (a suggestion under the
+  // greeting) is the visitor saying its title, as if they had typed it.
+  const tap = useCallback((button: ChatButton) => {
+    if (!button.id) {
+      submit(button.title);
+      return;
+    }
+    setFeedback((current) => current?.rating ? current : null);
+    const turnId = addUser(button.title, { pending: true, buttonId: button.id });
+
+    Promise.resolve(start())
+      .then(() => {
+        const session = chatRef.current;
+        if (!session) throw new Error("chat unavailable");
+        return typeof session.tap === "function" ? session.tap(button) : tapDirectly(sessionKeyRef.current, session, button.id!);
+      })
+      .then((result) => {
+        const stored = result && result.message;
+        setTurns((prev) => prev.map((t) => {
+          if (t.id !== turnId) return t;
+          return stored ? { ...t, pending: false, messageId: stored.id, text: stored.content } : { ...t, pending: false };
+        }));
+      })
+      .catch((error) => {
+        if (error && error.code === "unknown_button") {
+          setTurns((prev) => prev.filter((t) => t.id !== turnId));
+          setStatus(copy.optionGone, false);
+          return;
+        }
+        setTurns((prev) => prev.map((t) => (t.id === turnId ? { ...t, pending: false, failed: true } : t)));
+        setStatus(copy.retry, false);
+      });
+  }, [addUser, start, submit, setStatus, copy]);
+
   const retry = useCallback((turnId: number, text: string, files: File[] = []) => {
+    const failed = turns.find((t) => t.id === turnId);
     setTurns((prev) => prev.filter((t) => t.id !== turnId));
     setStatus("", false);
-    submit(text, files);
-  }, [submit, setStatus]);
+    if (failed?.buttonId) tap({ type: "reply", id: failed.buttonId, title: failed.text });
+    else submit(text, files);
+  }, [turns, submit, tap, setStatus]);
 
   const restart = useCallback(() => {
     detach();
@@ -492,6 +541,7 @@ export function useVatioChat(args: UseVatioChatArgs) {
     stopPainting,
     start,
     submit,
+    tap,
     retry,
     restart,
     openConversation,
@@ -501,6 +551,20 @@ export function useVatioChat(args: UseVatioChatArgs) {
     resumable: () => vatio.resumable(sessionKeyRef.current),
     sessionKey: () => sessionKeyRef.current
   };
+}
+
+// The same request SDK 3.10.0's tap() makes, for an SDK before it. An option
+// the conversation no longer offers comes back as "unknown_button".
+async function tapDirectly(key: SessionKey, session: ChatSession, id: string): Promise<{ message?: ChatMessage }> {
+  const url = `${key.baseUrl}/api/visitor/v1/${encodeURIComponent(key.workspace)}/chats/${encodeURIComponent(String(session.chatId))}/messages`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.chatToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ button_id: id })
+  });
+  const body: { message?: ChatMessage; error?: string; error_description?: string } = await response.json().catch(() => ({}));
+  if (response.ok) return body;
+  throw Object.assign(new Error(body.error_description || `HTTP ${response.status}`), { code: body.error });
 }
 
 // The same request SDK 3.8.0's answerConfirmation() makes, for an SDK before

@@ -1,4 +1,4 @@
-import type { ChatButton } from "./sdk";
+import type { ChatButton, ChatCard } from "./sdk";
 
 // A link the agent's reply sends as a button (`buttons` on the message). The
 // message's `content` still has it as the agent wrote it, for a client that
@@ -34,4 +34,43 @@ function withoutLink(text: string, url: string): string {
   if (kept === null) lines.splice(index, 1);
   else lines[index] = kept;
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+}
+
+// The options a reply offers to tap (`buttons` of type "reply"): the ids a
+// tool returned, each one a line of `content` too.
+export function replyButtons(buttons: ChatButton[] | undefined): ChatButton[] {
+  return (buttons || []).filter((button) => button && button.type === "reply" && button.id && button.title);
+}
+
+export function cardsOf(cards: ChatCard[] | undefined): ChatCard[] {
+  return (cards || []).filter((card) => card && typeof card.title === "string" && card.title.trim() !== "");
+}
+
+// The text without the lines that name what is drawn under it, options and
+// cards, the way Vatio leaves them out of a WhatsApp message
+// (Vatio::Runtime::Choices#body).
+export function withoutTitleLines(text: string, titles: string[]): string {
+  const wanted = new Set(titles.map(plainLine).filter(Boolean));
+  if (!wanted.size) return text;
+  return text
+    .split("\n")
+    .filter((line) => !wanted.has(plainLine(line)) || plainLine(line) === "")
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// A line as Vatio compares it with an option's title: without a list's mark
+// ("1.", "-", "•", an emoji), bold or a closing period, in lower case.
+const MARK = /^\s*(?:(?:[-*•·–—]|\d{1,2}[.)]|[a-z][.)])\s+|[\p{So}\uFE0F\u200D]+\s*)/iu;
+
+function plainLine(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/\*\*|__|`/g, "")
+    .replace(MARK, "")
+    .trim()
+    .replace(/[\s.,;!]+$/, "")
+    .replace(/ {2,}/g, " ")
+    .toLowerCase();
 }

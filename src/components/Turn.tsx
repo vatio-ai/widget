@@ -6,12 +6,17 @@ import { ConfirmationCard } from "./ConfirmationCard";
 import { FileIcon } from "../lib/icons";
 import type { Turn as TurnData, TurnAttachment } from "../hooks/useVatioChat";
 import type { Copy } from "../lib/copy";
+import type { ChatButton, ChatCard } from "../lib/sdk";
 
-export function Turn({ turn, copy, onRetry, onConfirm }: {
+// `live`: nothing the visitor said comes after it, so its options still take
+// a tap. Once they answer, by tapping or typing, they are what was offered.
+export function Turn({ turn, copy, live, onRetry, onConfirm, onTap }: {
   turn: TurnData;
   copy: Copy;
+  live?: boolean;
   onRetry: (turn: TurnData) => void;
   onConfirm?: (turn: TurnData, answer: "confirm" | "cancel") => void;
+  onTap?: (button: ChatButton) => void;
 }) {
   const isUser = turn.role === "user";
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -44,7 +49,7 @@ export function Turn({ turn, copy, onRetry, onConfirm }: {
 
   return (
     <div className="turn assistant">
-      {turn.text.trim() || turn.streaming || (!turn.buttons?.length && !turn.confirmation) ? (
+      {turn.text.trim() || turn.streaming || (!turn.buttons?.length && !turn.confirmation && !turn.options?.length && !turn.cards?.length) ? (
         <div ref={bodyRef} className={"md" + (turn.streaming ? " streaming" : "")} dangerouslySetInnerHTML={{ __html: html }} />
       ) : null}
       {!turn.streaming && turn.buttons?.length ? (
@@ -56,6 +61,12 @@ export function Turn({ turn, copy, onRetry, onConfirm }: {
           ))}
         </div>
       ) : null}
+      {!turn.streaming && turn.cards?.length ? (
+        <div className="cards" role="list">
+          {turn.cards.map((card, index) => <Card key={index} card={card} live={live} onTap={onTap} />)}
+        </div>
+      ) : null}
+      {!turn.streaming && turn.options?.length ? <Options buttons={turn.options} live={live} onTap={onTap} /> : null}
       {!turn.streaming && turn.confirmation ? (
         <ConfirmationCard confirmation={turn.confirmation} answering={turn.answering} copy={copy}
           onAnswer={(answer) => onConfirm?.(turn, answer)} />
@@ -64,6 +75,52 @@ export function Turn({ turn, copy, onRetry, onConfirm }: {
         <div className="tools">
           <CopyButton className="act" text={turn.text} copy={copy} />
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+// The options a reply offers, one chip each, and the suggestions under the
+// greeting the same way (Intro). A tap says the option's title; while the
+// reply is not the latest, they only show what was offered.
+export function Options({ buttons, live, onTap, id, className = "options" }: {
+  buttons: ChatButton[];
+  live?: boolean;
+  onTap?: (button: ChatButton) => void;
+  id?: string;
+  className?: string;
+}) {
+  return (
+    <div id={id} className={className}>
+      {buttons.map((button, index) => (
+        <button key={button.id || `${index}:${button.title}`} type="button" disabled={!live || !onTap}
+          title={button.description || undefined} onClick={() => onTap?.(button)}>
+          {button.title}
+          {button.description && className === "options" ? <small>{button.description}</small> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// A card: its picture, title, text and button. A link opens in a new tab; an
+// option is a tap, like the chips.
+function Card({ card, live, onTap }: { card: ChatCard; live?: boolean; onTap?: (button: ChatButton) => void }) {
+  const button = card.button;
+  const link = button && button.type === "url" && /^https?:\/\//i.test(button.url || "") ? button : null;
+  const option = button && button.type === "reply" && button.id ? button : null;
+  return (
+    <div className="card" role="listitem">
+      {card.image ? <img src={card.image} alt="" loading="lazy" /> : null}
+      <div className="card-body">
+        <div className="card-title">{card.title}</div>
+        {card.text ? <div className="card-text">{card.text}</div> : null}
+      </div>
+      {link ? (
+        <a className="card-button" href={link.url} target="_blank" rel="noopener noreferrer nofollow">{link.title}</a>
+      ) : option ? (
+        <button className="card-button" type="button" disabled={!live || !onTap}
+          onClick={() => onTap?.({ ...option, title: card.title })}>{option.title}</button>
       ) : null}
     </div>
   );

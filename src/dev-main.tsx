@@ -1,6 +1,6 @@
 import type { AppConfig } from "./App";
 import { mountShadowWidget } from "./shadowMount";
-import type { ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, RemoteConfig, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
+import type { ChatButton, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, RemoteConfig, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
 import { replyStyleFrom } from "./lib/config";
 import { kindOf } from "./lib/files";
 import type { FeedbackRating, VisitorFeedback } from "./lib/feedback";
@@ -99,8 +99,40 @@ class FakeSession implements ChatSession {
     return carrier.confirmation;
   }
 
+  // A tap on an option or a card's: the visitor said its title. The fake
+  // finds it among what it offered, as the backend does (Vatio::Taps).
+  async tap(button: ChatButton) {
+    const offered = this.log.flatMap((message) => [
+      ...(message.buttons || []),
+      ...(message.cards || []).flatMap((card) => (card.button ? [{ ...card.button, title: card.title }] : []))
+    ]);
+    const option = offered.find((entry) => entry.type === "reply" && entry.id === button.id);
+    if (!option) throw Object.assign(new Error("(dev) That option is not offered."), { code: "unknown_button" });
+    const message: ChatMessage = { id: this.nextMessageId++, role: "user", content: option.title, button_id: option.id };
+    this.log.push(message);
+    void this.reply(option.title);
+    return { message };
+  }
+
   private async reply(text: string) {
     if (/\bbook\b/i.test(text)) return this.replyWithCard();
+    if (/\b(time|slot|hora)s?\b/i.test(text)) return this.replyWith(
+      "These are the times open on Thursday. Which one suits you?\n10:00\n11:30\n16:00",
+      { buttons: [
+        { type: "reply", id: "slot_1000", title: "10:00", description: "Dr. Rojas" },
+        { type: "reply", id: "slot_1130", title: "11:30" },
+        { type: "reply", id: "slot_1600", title: "16:00" }
+      ] }
+    );
+    if (/\bplans?\b/i.test(text)) return this.replyWith(
+      "These are our plans:\nStarter\nPro",
+      { cards: [
+        { title: "Starter", text: "One agent, one channel.", image: "https://picsum.photos/seed/starter/400/240",
+          button: { type: "reply", id: "plan_starter", title: "Choose" } },
+        { title: "Pro", text: "Every channel, and the team.", image: "https://picsum.photos/seed/pro/400/240",
+          button: { type: "url", title: "See more", url: "https://example.com/pro" } }
+      ] }
+    );
     if (this.replyStyle === "paced") return this.replyPaced(text);
     this.onTyping?.(true);
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -115,6 +147,17 @@ class FakeSession implements ChatSession {
       this.moment = { agentName: "Dev Agent", messageId: this.replies, rating: null, submittedAt: null, dismissed: false };
       this.onFeedback?.(this.moment);
     }
+  }
+
+  // "times" offers options to tap, "plans" shows cards: what a tool's
+  // `respond.choices` and `respond.cards` put under a reply.
+  private async replyWith(content: string, extra: Partial<ChatMessage>) {
+    this.onTyping?.(true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    this.onTyping?.(false);
+    const message: ChatMessage = { id: this.nextMessageId++, role: "assistant", content, ...extra };
+    this.log.push(message);
+    this.onMessage?.(message);
   }
 
   private async replyWithCard() {

@@ -311,6 +311,44 @@ header svg { width: 17px; height: 17px }
 .cta-button:hover { opacity: 0.9 }
 .cta-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 
+/* The options a reply offers, one chip each: the greeting's suggestions'
+   look, under the text. Once the visitor answered, they stay as what was
+   offered. */
+.turn .options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+.turn .options:first-child { margin-top: 0 }
+.turn .options button {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; max-width: 100%;
+  background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 18px;
+  padding: 7px 13px; font-size: 14px; line-height: 1.3; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+  transition: background 0.12s, border-color 0.12s;
+}
+.turn .options button small { color: var(--muted); font-size: 12px }
+.turn .options button:hover:not(:disabled) { background: var(--raise); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)) }
+.turn .options button:disabled { cursor: default; opacity: 0.6 }
+.turn .options button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+/* Cards a reply shows, side by side: a row that scrolls sideways. */
+.turn .cards {
+  display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px;
+  overscroll-behavior-x: contain
+}
+.turn .cards:first-child { margin-top: 0 }
+.turn .card {
+  flex: 0 0 auto; width: 200px; display: flex; flex-direction: column; scroll-snap-align: start; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink)
+}
+.turn .card img { display: block; width: 100%; height: 120px; object-fit: cover; background: var(--raise) }
+.turn .card-body { flex: 1 1 auto; padding: 10px 12px 0; font-size: 14px; line-height: 1.4 }
+.turn .card-title { font-weight: 600; overflow-wrap: anywhere }
+.turn .card-text { margin-top: 2px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere }
+.turn .card-button {
+  margin: 10px 12px 12px; display: inline-flex; justify-content: center; align-items: center; min-height: 34px;
+  padding: 6px 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink);
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer
+}
+.turn .card-button:disabled { cursor: default; opacity: 0.6 }
+.turn .card-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
 /* A card the visitor confirms with a tap, under the reply that asked. */
 .turn .confirm-card {
   margin-top: 8px; max-width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
