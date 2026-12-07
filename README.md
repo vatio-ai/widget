@@ -66,7 +66,8 @@ useEffect(() => {
 
 Every option is also a `data-*` attribute on the script tag (`replyStyle` is
 `data-reply-style`). Anything you leave out comes from the workspace's own
-settings (**Web chat** in the inbox, or the MCP's `update_widget`), then from
+settings (**Web chat** in the inbox, or the MCP's `update_settings` with
+`widget`), then from
 the built-in default.
 
 | Option | |
