@@ -58,8 +58,8 @@ function boot(script: HTMLScriptElement) {
     return fallback;
   }
 
-  // Inline mode, console-internal and not part of the documented embed: the
-  // console's Test page shows the chat inside a card of its own.
+  // Inline mode, inbox-internal and not part of the documented embed: the
+  // inbox's Try the agent panel shows the chat inside a frame of its own.
   //   data-mode="inline"            the panel is always open, fills the
   //                                 container, and has no bubble, no close
   //                                 button and no Escape-to-close
@@ -80,6 +80,7 @@ function boot(script: HTMLScriptElement) {
     scheme: attr("scheme"),
     replyStyle: attr("reply-style"),
     title: attr("title"),
+    avatar: attr("avatar"),
     about: attr("about"),
     greeting: attr("greeting"),
     locale: attr("locale"),

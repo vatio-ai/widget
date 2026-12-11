@@ -28,7 +28,10 @@ put this widget on your site: it takes the tag from `get_status`.
 ```html
 <script async src="https://cdn.vatio.ai/v1/widget.js"
         data-workspace="your-workspace"
-        data-token="vatpub_REPLACE_ME"></script>
+        data-token="vatpub_REPLACE_ME"
+        data-title="Ana"
+        data-avatar="https://your-site.com/ana.png"
+        data-accent="#28536B"></script>
 ```
 
 ## From your app's code
@@ -65,10 +68,10 @@ useEffect(() => {
 ## Options
 
 Every option is also a `data-*` attribute on the script tag (`replyStyle` is
-`data-reply-style`). Anything you leave out comes from the workspace's own
-settings (**Web chat** in the inbox, or the MCP's `update_settings` with
-`widget`), then from
-the built-in default.
+`data-reply-style`). How the widget looks and what it says before anyone
+writes is yours, on the page: Vatio stores none of it, and the widget asks
+Vatio nothing until a visitor opens it. Anything you leave out is the built-in
+default; the language follows the visitor's browser.
 
 | Option | |
 |---|---|
@@ -78,7 +81,9 @@ the built-in default.
 | `position` | `"left"` or `"right"`. |
 | `scheme` | `"auto"`, `"light"` or `"dark"`. |
 | `replyStyle` | `"stream"` or `"paced"`. |
-| `title`, `about`, `greeting`, `locale`, `suggestions` | Copy on the panel. |
+| `title` | The agent's name, in the header. |
+| `avatar` | The agent's picture: the URL of an image you host. |
+| `about`, `greeting`, `locale`, `suggestions` | Copy on the panel. |
 | `sessionScope` | Separate conversations per value, e.g. per signed-in account. |
 | `eager` | Mount right away instead of when the page goes idle. |
 | `theme` | `accent`, `accentInk`, `surface`, `ink`, `muted`, `line`, `radius`, `font`. |

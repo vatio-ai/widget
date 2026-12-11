@@ -28,7 +28,6 @@ function inheritedFont(font: string, container: Element): string {
 export function mountShadowWidget(options: {
   container: Element;
   theme: ThemeConfig;
-  remoteAccent: string | null;
   scheme: "auto" | "light" | "dark";
   position: "left" | "right";
   // "inline" fills `container` instead of floating over the page (see
@@ -37,13 +36,13 @@ export function mountShadowWidget(options: {
   lang: string;
   app: AppProps;
 }) {
-  const { container, theme, remoteAccent, scheme, position, mode, lang, app } = options;
+  const { container, theme, scheme, position, mode, lang, app } = options;
 
   const host = document.createElement("div");
   host.id = "vatio-widget-host";
   container.appendChild(host);
 
-  const accent = theme.accent || remoteAccent || "#111827";
+  const accent = theme.accent || "#111827";
   const accentInk = theme.accentInk || readableInk(accent);
   const darkAccent = liftForDark(accent);
   const darkAccentInk = theme.accentInk || readableInk(darkAccent);

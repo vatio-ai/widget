@@ -5,7 +5,7 @@ import { ThreadList } from "./components/ThreadList";
 import { Conversation } from "./components/Conversation";
 import { copyFor } from "./lib/copy";
 import { useVatioChat } from "./hooks/useVatioChat";
-import type { RemoteConfig, ReplyStyle, VatioSdk } from "./lib/sdk";
+import type { ReplyStyle, VatioSdk } from "./lib/sdk";
 
 export interface AppConfig {
   workspace: string;
@@ -19,6 +19,8 @@ export interface AppConfig {
   subtitle: string | null;
   initialVisitorToken: string | null;
   title: string | null;
+  // The agent's picture: an image URL the page chose.
+  avatar: string | null;
   about: string | null;
   greeting: string | null;
   locale: string | null;
@@ -31,7 +33,6 @@ export interface AppConfig {
 export interface AppProps {
   vatio: VatioSdk;
   config: AppConfig;
-  remote: RemoteConfig;
   onReady?: (api: WidgetApi) => void;
 }
 
@@ -41,16 +42,14 @@ export interface WidgetApi {
   open: (options?: { conversationId?: string | number | null }) => void;
 }
 
-// Ported from mount(Vatio, remote) in public/vatio-widget.js. Rendered
+// Ported from mount() in public/vatio-widget.js. Rendered
 // inside the widget's own shadow root (embed.tsx) or straight into #root
 // for dev iteration (dev-main.tsx) -- this component doesn't know which.
-export function App({ vatio, config, remote, onReady }: AppProps) {
-  const copy = copyFor(config.locale, remote.locale);
-  const name = config.title || remote.agent?.name || copy.name;
-  const avatarUrl = remote.agent?.avatar_url || null;
-  // The host page's data-about wins over vatio.yml's widget.about, the same
-  // way data-title wins over the agent's name.
-  const about = config.about || remote.agent?.about || null;
+export function App({ vatio, config, onReady }: AppProps) {
+  const copy = copyFor(config.locale);
+  const name = config.title || copy.name;
+  const avatarUrl = config.avatar;
+  const about = config.about;
   const greeting = config.greeting || copy.greeting;
 
   const inline = config.inline;

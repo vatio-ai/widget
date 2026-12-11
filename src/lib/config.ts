@@ -15,9 +15,8 @@ export interface ThemeConfig {
   font: string;
 }
 
-// What the host page alone said. Every field may be null here, including the
-// two that end up with built-in defaults: "the page did not say" has to
-// survive as far as themeWith, or the workspace's value can never be reached.
+// What the host page said. Every field may be null here, including the two
+// that end up with built-in defaults (themeWith puts them in).
 export type PageTheme = Omit<ThemeConfig, "radius" | "font"> & {
   radius: string | null;
   font: string | null;
@@ -48,8 +47,8 @@ export function camelize(name: string): string {
   return String(name).replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
 }
 
-// Only the panel's own greys follow the OS; the accent is the workspace's
-// brand either way. "light" is how the widget behaved before schemes
+// Only the panel's own greys follow the OS; the accent is the page's either
+// way. "light" is how the widget behaved before schemes
 // existed.
 export function schemeFrom(value: unknown): "auto" | "light" | "dark" {
   const name = String(value || "").trim().toLowerCase();
@@ -75,10 +74,6 @@ export function suggestionsFrom(value: unknown): string[] {
 // null means "the host page didn't say", which is different from a value:
 // the greys have one default per scheme, and only an unset token is allowed
 // to change when the visitor's OS is dark.
-//
-// `radius` and `font` are read with a null fallback rather than their built-in
-// defaults, so that "unset" survives long enough for the workspace's own value
-// to be offered. `themeWith` puts the defaults back.
 export function themeFrom(
   pick: (name: string, runtimeValue: unknown, fallback: unknown) => unknown,
   runtime: Record<string, unknown>
@@ -95,44 +90,8 @@ export function themeFrom(
   };
 }
 
-// The precedence the docs describe, in one place: the host page wins, then the
-// workspace's `vatio.yml`, then the built-in default. Written as a function
-// because there are eleven fields and eleven hand-written `??` chains is where
-// one of them silently gets the order backwards.
-//
-// An empty string counts as unset. `data-greeting=""` is how a page ends up
-// asking for the default rather than for a blank greeting, and the attribute
-// reader already treats it that way.
-export function prefer<T>(...values: (T | null | undefined)[]): T | null {
-  for (const value of values) {
-    if (value != null && value !== ("" as unknown as T)) return value;
-  }
-  return null;
-}
-
-// The workspace's half of the theme, in the wire's snake_case. Declared here
-// rather than imported from sdk.ts so this module stays free of the SDK.
-export interface RemoteThemeTokens {
-  accent?: string | null;
-  accent_ink?: string | null;
-  surface?: string | null;
-  ink?: string | null;
-  muted?: string | null;
-  line?: string | null;
-  radius?: string | null;
-  font?: string | null;
-}
-
-// The theme as the CSS finally sees it: page over workspace over default.
-export function themeWith(page: PageTheme, remote: RemoteThemeTokens): ThemeConfig {
-  return {
-    accent: prefer(page.accent, remote.accent),
-    accentInk: prefer(page.accentInk, remote.accent_ink),
-    surface: prefer(page.surface, remote.surface),
-    ink: prefer(page.ink, remote.ink),
-    muted: prefer(page.muted, remote.muted),
-    line: prefer(page.line, remote.line),
-    radius: prefer(page.radius, remote.radius, "16px") as string,
-    font: prefer(page.font, remote.font, SYSTEM_FONT) as string
-  };
+// The theme as the CSS finally sees it: what the page said, and the built-in
+// default for the two that always need a value.
+export function themeWith(page: PageTheme): ThemeConfig {
+  return { ...page, radius: page.radius || "16px", font: page.font || SYSTEM_FONT };
 }

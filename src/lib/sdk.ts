@@ -117,42 +117,7 @@ export interface SessionKey {
 // is two attributes because it no longer has to repeat the workspace's answer,
 // not because it lost the ability to disagree with it.
 //
-// Every field past `accent` is optional on purpose: an older platform does not
-// send them, and a workspace that has not set one leaves it out rather than
-// sending null. Absent means "the page decides", which is what the widget did
-// before any of this existed.
-// snake_case, because that is what this API speaks (`avatar_url` next door).
-// The camelCase equivalents live on ThemeConfig, which is the widget's own
-// shape rather than the wire's.
-export interface RemoteTheme {
-  accent: string | null;
-  accent_ink?: string | null;
-  surface?: string | null;
-  ink?: string | null;
-  muted?: string | null;
-  line?: string | null;
-  radius?: string | null;
-  font?: string | null;
-}
-
-export interface RemoteUi {
-  position?: string | null;
-  scheme?: string | null;
-  reply_style?: string | null;
-  title?: string | null;
-  greeting?: string | null;
-  suggestions?: string[] | null;
-}
-
-export interface RemoteConfig {
-  theme: RemoteTheme;
-  ui?: RemoteUi | null;
-  agent: { name: string | null; avatar_url: string | null; about: string | null } | null;
-  locale: string | null;
-}
-
 export interface VatioSdk {
-  config(args: { workspace: string; token: string; baseUrl: string }): Promise<RemoteConfig>;
   chat(args: {
     workspace: string;
     token: string;

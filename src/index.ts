@@ -27,14 +27,17 @@ export interface VatioWidgetOptions {
   position?: "left" | "right";
   scheme?: "auto" | "light" | "dark";
   replyStyle?: "stream" | "paced";
+  /** The agent's name, in the header. */
   title?: string;
+  /** The agent's picture: the URL of an image you host. */
+  avatar?: string;
   about?: string;
   greeting?: string;
   locale?: string;
   suggestions?: string[];
   /** Keeps separate conversations for the same browser, e.g. one per signed-in account. */
   sessionScope?: string;
-  /** Mount as soon as /config answers instead of waiting for the page to go idle. */
+  /** Mount at once instead of waiting for the page to go idle. */
   eager?: boolean;
   theme?: VatioWidgetTheme;
 }
@@ -77,6 +80,7 @@ export function mountVatioWidget(options: VatioWidgetOptions): VatioWidget {
     scheme: options.scheme ?? null,
     replyStyle: options.replyStyle ?? null,
     title: options.title ?? null,
+    avatar: options.avatar ?? null,
     about: options.about ?? null,
     greeting: options.greeting ?? null,
     locale: options.locale ?? null,

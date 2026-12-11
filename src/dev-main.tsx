@@ -1,6 +1,6 @@
 import type { AppConfig } from "./App";
 import { mountShadowWidget } from "./shadowMount";
-import type { ChatButton, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, RemoteConfig, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
+import type { ChatButton, ChatConfirmation, ChatMessage, ChatSession, ChatStatus, ConversationEntry, MessageUpdate, ReplyStyle, SessionKey, VatioSdk } from "./lib/sdk";
 import { replyStyleFrom } from "./lib/config";
 import { kindOf } from "./lib/files";
 import type { FeedbackRating, VisitorFeedback } from "./lib/feedback";
@@ -197,12 +197,9 @@ class FakeSession implements ChatSession {
   close() {}
 }
 
-const DEV_ABOUT = "The dev harness's stand-in for vatio.yml's widget.about — a line or two about the business, shown on the panel's opening screen.";
+const DEV_ABOUT = "The dev harness's stand-in for data-about — a line or two about the business, shown on the panel's opening screen.";
 
 const vatio: VatioSdk = {
-  async config(): Promise<RemoteConfig> {
-    return { theme: { accent: "#4f46e5" }, agent: { name: "Dev Agent", avatar_url: null, about: DEV_ABOUT }, locale: null };
-  },
   async chat({ replyStyle }) {
     return new FakeSession(replyStyle);
   },
@@ -225,8 +222,9 @@ const config: AppConfig = {
   inline: false,
   subtitle: null,
   initialVisitorToken: null,
-  title: null,
-  about: null,
+  title: "Dev Agent",
+  avatar: null,
+  about: DEV_ABOUT,
   greeting: "Hi! What can I help with?",
   locale: "en",
   suggestions: ["Pricing", "Book a demo", "Talk to a human"],
@@ -241,15 +239,13 @@ if (root) {
   // the SDK are fake here.
   mountShadowWidget({
     container: root,
-    theme: { accent: null, accentInk: null, surface: null, ink: null, muted: null, line: null, radius: "16px", font: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
-    remoteAccent: "#4f46e5",
+    theme: { accent: "#4f46e5", accentInk: null, surface: null, ink: null, muted: null, line: null, radius: "16px", font: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
     scheme: "auto",
       position: "right",
     lang: "en",
     app: {
       vatio,
       config,
-      remote: { theme: { accent: "#4f46e5" }, agent: { name: "Dev Agent", avatar_url: null, about: DEV_ABOUT }, locale: null },
       onReady: () => {}
     }
   });
